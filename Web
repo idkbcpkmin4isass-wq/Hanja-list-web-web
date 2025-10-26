@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hanja Level Explorer | Korean Chinese Character Dictionary</title>
+    <!-- Load Tailwind CSS for modern, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for Hanja character size */
+        .hanja-char {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1f2937; /* Dark gray for characters */
+        }
+        /* Style for the filter button active state */
+        .filter-active {
+            @apply bg-indigo-700 text-white shadow-lg shadow-indigo-500/50;
+        }
+        /* Custom scrollbar for a cleaner look */
+        .custom-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+    </style>
+    <script>
+        // Global variable to store the currently active filter level
+        let activeLevel = 'all';
+
+        /**
+         * Filters the Hanja table based on search input and the active difficulty level.
+         */
+        function filterTable() {
+            const input = document.getElementById('searchBox');
+            // Get the normalized filter text (uppercase for case-insensitive search)
+            const filterText = input.value.trim().toUpperCase();
+            
+            const table = document.getElementById('hanjaTable');
+            // Get all table rows, starting from index 1 to skip the header row (tr[0])
+            const rows = table.getElementsByTagName('tr');
+            
+            // Loop through all table rows
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                // Check if the row belongs to the currently active difficulty level
+                const rowLevel = row.getAttribute('data-level');
+
+                // 1. Check Level Filter
+                const levelMatch = (activeLevel === 'all' || rowLevel === activeLevel);
+                
+                // 2. Check Text Search Filter
+                let textMatch = false;
+                const cells = row.getElementsByTagName('td');
+                
+                // Only proceed with text search if there is a search filter applied
+                if (filterText === '') {
+                    textMatch = true; // If search box is empty, all rows match text
+                } else {
+                    // Check if the search text matches any of the cells (Hanja, Meaning, Reading, Example)
+                    for (let j = 0; j < cells.length; j++) {
+                        if (cells[j] && cells[j].textContent.trim().toUpperCase().includes(filterText)) {
+                            textMatch = true;
+                            break;
+                        }
+                    }
+                }
+                
+                // Show the row only if it matches BOTH the level filter AND the text filter
+                row.style.display = (levelMatch && textMatch) ? '' : 'none';
+            }
+        }
+
+        /**
+         * Sets the active level filter and updates the UI buttons.
+         * @param {string} level - The difficulty level ('all', 'beginner', 'intermediate', 'advanced').
+         */
+        function setLevelFilter(level) {
+            activeLevel = level;
+            
+            // Update button styles to highlight the active filter
+            document.querySelectorAll('.filter-button').forEach(button => {
+                button.classList.remove('filter-active');
+                button.classList.remove('bg-indigo-600', 'hover:bg-indigo-700', 'text-white', 'shadow-lg');
+                button.classList.add('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
+            });
+
+            const activeButton = document.getElementById(`filter-${level}`);
+            if (activeButton) {
+                activeButton.classList.remove('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
+                activeButton.classList.add('filter-active');
+            }
+            
+            // Re-run the main filter logic
+            filterTable();
+        }
+
+        // Initialize the filter when the page loads
+        window.onload = () => {
+            setLevelFilter('all');
+            filterTable();
+        };
+
+    </script>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 sm:p-8 font-sans">
+
+    <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-2xl p-6 md:p-10 border-t-8 border-indigo-600">
+
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2 text-center">
+            🇰🇷 Hanja Level Explorer
+        </h1>
+        <p class="text-center text-gray-500 mb-8 max-w-lg mx-auto">
+            A searchable, filterable list of common, intermediate, and advanced Korean-used Chinese characters.
+        </p>
+
+        <!-- Filter Controls -->
+        <div class="flex flex-wrap justify-center gap-2 sm:gap-4 mb-6">
+            <button id="filter-all" onclick="setLevelFilter('all')" class="filter-button transition duration-200 ease-in-out py-2 px-3 sm:px-4 rounded-xl font-semibold text-xs sm:text-sm">
+                All Hanja
+            </button>
+            <button id="filter-beginner" onclick="setLevelFilter('beginner')" class="filter-button transition duration-200 ease-in-out py-2 px-3 sm:px-4 rounded-xl font-semibold text-xs sm:text-sm">
+                Easy (Beginner)
+            </button>
+            <button id="filter-intermediate" onclick="setLevelFilter('intermediate')" class="filter-button transition duration-200 ease-in-out py-2 px-3 sm:px-4 rounded-xl font-semibold text-xs sm:text-sm">
+                Intermediate
+            </button>
+            <button id="filter-advanced" onclick="setLevelFilter('advanced')" class="filter-button transition duration-200 ease-in-out py-2 px-3 sm:px-4 rounded-xl font-semibold text-xs sm:text-sm">
+                Hard (Advanced)
+            </button>
+        </div>
+
+        <!-- Search Input -->
+        <input type="text" id="searchBox" onkeyup="filterTable()" placeholder="🔍 Search by Hanja, meaning, or reading (e.g., '사랑' or 'water')..."
+               class="w-full p-4 mb-8 border-2 border-gray-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 text-lg shadow-inner transition duration-150">
+
+        <!-- Hanja Table (Wrapped in responsive container) -->
+        <div class="overflow-x-auto rounded-xl shadow-xl custom-scroll max-h-[60vh] md:max-h-[70vh]">
+            <table id="hanjaTable" class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-indigo-600 sticky top-0 z-10 text-white shadow-md">
+                    <tr>
+                        <th scope="col" class="px-4 py-3 text-xs font-medium uppercase tracking-wider text-center w-1/12">Hanja</th>
+                        <th scope="col" class="px-4 py-3 text-xs font-medium uppercase tracking-wider text-center w-4/12">Meaning</th>
+                        <th scope="col" class="px-4 py-3 text-xs font-medium uppercase tracking-wider text-center w-2/12">Reading</th>
+                        <th scope="col" class="px-4 py-3 text-xs font-medium uppercase tracking-wider text-left w-5/12 hidden sm:table-cell">Example Word (Hanja / Korean)</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-100">
+
+                    <!-- BEGINNER LEVEL (40 total) -->
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">日</span></td><td>Sun, Day</td><td>일 (Il)</td><td class="hidden sm:table-cell">日曜日 / 일요일 (Sunday)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">月</span></td><td>Moon, Month</td><td>월 (Wol)</td><td class="hidden sm:table-cell">月曜日 / 월요일 (Monday)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">火</span></td><td>Fire</td><td>화 (Hwa)</td><td class="hidden sm:table-cell">火災 / 화재 (fire disaster)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">水</span></td><td>Water</td><td>수 (Su)</td><td class="hidden sm:table-cell">水道 / 수도 (water supply)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">木</span></td><td>Tree, Wood</td><td>목 (Mok)</td><td class="hidden sm:table-cell">木曜日 / 목요일 (Thursday)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">金</span></td><td>Gold, Metal, Money</td><td>금 (Geum)</td><td class="hidden sm:table-cell">黃金 / 황금 (gold)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">土</span></td><td>Earth, Soil</td><td>토 (To)</td><td class="hidden sm:table-cell">土地 / 토지 (land)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">人</span></td><td>Person</td><td>인 (In)</td><td class="hidden sm:table-cell">人間 / 인간 (human being)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">大</span></td><td>Big, Great</td><td>대 (Dae)</td><td class="hidden sm:table-cell">大學校 / 대학교 (university)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">小</span></td><td>Small, Little</td><td>소 (So)</td><td class="hidden sm:table-cell">少年 / 소년 (boy)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">中</span></td><td>Middle, Center</td><td>중 (Jung)</td><td class="hidden sm:table-cell">中心 / 중심 (center, heart)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">山</span></td><td>Mountain</td><td>산 (San)</td><td class="hidden sm:table-cell">登山 / 등산 (mountain climbing)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">川</span></td><td>River</td><td>천 (Cheon)</td><td class="hidden sm:table-cell">江川 / 강천 (river, stream)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">手</span></td><td>Hand</td><td>수 (Su)</td><td class="hidden sm:table-cell">手術 / 수술 (operation, surgery)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">心</span></td><td>Heart, Mind</td><td>심 (Sim)</td><td class="hidden sm:table-cell">心臟 / 심장 (heart organ)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">上</span></td><td>Up, Above</td><td>상 (Sang)</td><td class="hidden sm:table-cell">上部 / 상부 (upper part)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">下</span></td><td>Down, Below</td><td>하 (Ha)</td><td class="hidden sm:table-cell">地下 / 지하 (underground)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">名</span></td><td>Name, Fame</td><td>명 (Myeong)</td><td class="hidden sm:table-cell">有名 / 유명 (famous)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">母</span></td><td>Mother</td><td>모 (Mo)</td><td class="hidden sm:table-cell">母親 / 모친 (mother)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">父</span></td><td>Father</td><td>부 (Bu)</td><td class="hidden sm:table-cell">父母 / 부모 (parents)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">生</span></td><td>To Live, Birth</td><td>생 (Saeng)</td><td class="hidden sm:table-cell">生命 / 생명 (life)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">友</span></td><td>Friend</td><td>우 (U)</td><td class="hidden sm:table-cell">親舊 / 친구 (friend)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">室</span></td><td>Room, House</td><td>실 (Sil)</td><td class="hidden sm:table-cell">敎室 / 교실 (classroom)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">一</span></td><td>One</td><td>일 (Il)</td><td class="hidden sm:table-cell">一部 / 일부 (part, section)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">二</span></td><td>Two</td><td>이 (I)</td><td class="hidden sm:table-cell">二等 / 이등 (second class)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">三</span></td><td>Three</td><td>삼 (Sam)</td><td class="hidden sm:table-cell">三色 / 삼색 (three colors)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">四</span></td><td>Four</td><td>사 (Sa)</td><td class="hidden sm:table-cell">四方 / 사방 (four directions)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">五</span></td><td>Five</td><td>오 (O)</td><td class="hidden sm:table-cell">五感 / 오감 (five senses)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">六</span></td><td>Six</td><td>육 (Yuk)</td><td class="hidden sm:table-cell">六角形 / 육각형 (hexagon)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">七</span></td><td>Seven</td><td>칠 (Chil)</td><td class="hidden sm:table-cell">七星 / 칠성 (seven stars)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">八</span></td><td>Eight</td><td>팔 (Pal)</td><td class="hidden sm:table-cell">八字 / 팔자 (fate)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">九</span></td><td>Nine</td><td>구 (Gu)</td><td class="hidden sm:table-cell">九折 / 구절 (section, verse)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">十</span></td><td>Ten</td><td>십 (Sip)</td><td class="hidden sm:table-cell">十分 / 충분 (enough, fully)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">東</span></td><td>East</td><td>동 (Dong)</td><td class="hidden sm:table-cell">東洋 / 동양 (the East)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">西</span></td><td>West</td><td>서 (Seo)</td><td class="hidden sm:table-cell">西洋 / 서양 (the West)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">南</span></td><td>South</td><td>남 (Nam)</td><td class="hidden sm:table-cell">南部 / 남부 (southern part)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">北</span></td><td>North</td><td>북 (Buk)</td><td class="hidden sm:table-cell">北方 / 북방 (northern direction)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">子</span></td><td>Child, Son</td><td>자 (Ja)</td><td class="hidden sm:table-cell">子女 / 자녀 (children)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">女</span></td><td>Woman, Female</td><td>녀/여 (Nyeo/Yeo)</td><td class="hidden sm:table-cell">女性 / 여성 (female sex)</td></tr>
+                    <tr data-level="beginner" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">男</span></td><td>Man, Male</td><td>남 (Nam)</td><td class="hidden sm:table-cell">男性 / 남성 (male sex)</td></tr>
+
+
+                    <!-- INTERMEDIATE LEVEL (40 total) -->
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">學</span></td><td>Learn, Study</td><td>학 (Hak)</td><td class="hidden sm:table-cell">學校 / 학교 (school)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">愛</span></td><td>Love</td><td>애 (Ae)</td><td class="hidden sm:table-cell">愛情 / 애정 (affection, love)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">國</span></td><td>Country, Nation</td><td>국 (Guk)</td><td class="hidden sm:table-cell">國際 / 국제 (international)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">民</span></td><td>People, Citizen</td><td>민 (Min)</td><td class="hidden sm:table-cell">市民 / 시민 (citizen)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">文</span></td><td>Writing, Culture</td><td>문 (Mun)</td><td class="hidden sm:table-cell">文學 / 문학 (literature)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">語</span></td><td>Language, Word</td><td>어 (Eo)</td><td class="hidden sm:table-cell">外國語 / 외국어 (foreign language)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">新</span></td><td>New</td><td>신 (Sin)</td><td class="hidden sm:table-cell">新聞 / 신문 (newspaper)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">高</span></td><td>High</td><td>고 (Go)</td><td class="hidden sm:table-cell">最高 / 최고 (highest, best)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">安</span></td><td>Peace, Safe</td><td>안 (An)</td><td class="hidden sm:table-cell">安心 / 안심 (peace of mind)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">家</span></td><td>House, Family</td><td>가 (Ga)</td><td class="hidden sm:table-cell">家庭 / 가정 (home, family)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">會</span></td><td>Meet, Society</td><td>회 (Hoe)</td><td class="hidden sm:table-cell">會議 / 회의 (meeting)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">動</span></td><td>Move</td><td>동 (Dong)</td><td class="hidden sm:table-cell">活動 / 활동 (activity)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">電</span></td><td>Electricity</td><td>전 (Jeon)</td><td class="hidden sm:table-cell">電話 / 전화 (telephone)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">話</span></td><td>Speech, Talk</td><td>화 (Hwa)</td><td class="hidden sm:table-cell">會話 / 회화 (conversation)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">思</span></td><td>Think</td><td>사 (Sa)</td><td class="hidden sm:table-cell">思想 / 사상 (thought, idea)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">時</span></td><td>Time, Hour</td><td>시 (Si)</td><td class="hidden sm:table-cell">時代 / 시대 (era, age)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">方</span></td><td>Direction, Way</td><td>방 (Bang)</td><td class="hidden sm:table-cell">方向 / 방향 (direction)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">理</span></td><td>Reason, Principle</td><td>리 (Ri)</td><td class="hidden sm:table-cell">原理 / 원리 (principle)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">事</span></td><td>Affair, Matter</td><td>사 (Sa)</td><td class="hidden sm:table-cell">事實 / 사실 (fact)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">度</span></td><td>Degree, Limit</td><td>도 (Do)</td><td class="hidden sm:table-cell">程度 / 정도 (degree, extent)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">術</span></td><td>Art, Skill</td><td>술 (Sul)</td><td class="hidden sm:table-cell">技術 / 기술 (technology)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">界</span></td><td>World, Realm</td><td>계 (Gye)</td><td class="hidden sm:table-cell">世界 / 세계 (world)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">式</span></td><td>Style, Ceremony</td><td>식 (Sik)</td><td class="hidden sm:table-cell">形式 / 형식 (formality, form)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">色</span></td><td>Color, Appearance</td><td>색 (Saek)</td><td class="hidden sm:table-cell">顔色 / 안색 (complexion)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">力</span></td><td>Power, Strength</td><td>력/역 (Ryeok/Yeok)</td><td class="hidden sm:table-cell">能力 / 능력 (ability)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">地</span></td><td>Ground, Land</td><td>지 (Ji)</td><td class="hidden sm:table-cell">地域 / 지역 (area)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">物</span></td><td>Thing, Object</td><td>물 (Mul)</td><td class="hidden sm:table-cell">物質 / 물질 (material)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">前</span></td><td>Front, Before</td><td>전 (Jeon)</td><td class="hidden sm:table-cell">午前 / 오전 (a.m.)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">後</span></td><td>Back, After</td><td>후 (Hu)</td><td class="hidden sm:table-cell">午後 / 오후 (p.m.)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">自</span></td><td>Self</td><td>자 (Ja)</td><td class="hidden sm:table-cell">自由 / 자유 (freedom)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">立</span></td><td>Stand, Establish</td><td>립/입 (Rip/Ip)</td><td class="hidden sm:table-cell">設立 / 설립 (establishment)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">作</span></td><td>Make, Create</td><td>작 (Jak)</td><td class="hidden sm:table-cell">作品 / 작품 (work of art)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">明</span></td><td>Bright, Clear</td><td>명 (Myeong)</td><td class="hidden sm:table-cell">明白 / 명백 (clear, obvious)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">長</span></td><td>Long, Chief</td><td>장 (Jang)</td><td class="hidden sm:table-cell">社長 / 사장 (company president)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">道</span></td><td>Road, Way</td><td>도 (Do)</td><td class="hidden sm:table-cell">道路 / 도로 (road, street)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">業</span></td><td>Business, Work</td><td>업 (Eop)</td><td class="hidden sm:table-cell">職業 / 직업 (profession)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">場</span></td><td>Place, Field</td><td>장 (Jang)</td><td class="hidden sm:table-cell">場所 / 장소 (place, location)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">點</span></td><td>Dot, Point</td><td>점 (Jeom)</td><td class="hidden sm:table-cell">特點 / 특징 (characteristic)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">萬</span></td><td>Ten Thousand</td><td>만 (Man)</td><td class="hidden sm:table-cell">萬事 / 만사 (all matters)</td></tr>
+                    <tr data-level="intermediate" class="hover:bg-indigo-50 transition duration-150 bg-gray-50"><td><span class="hanja-char">百</span></td><td>Hundred</td><td>백 (Baek)</td><td class="hidden sm:table-cell">百分率 / 백분율 (percentage)</td></tr>
+
+
+                    <!-- ADVANCED LEVEL (40 total) -->
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">權</span></td><td>Power, Authority</td><td>권 (Gwon)</td><td class="hidden sm:table-cell">人權 / 인권 (human rights)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">義</span></td><td>Justice, Righteousness</td><td>의 (Ui)</td><td class="hidden sm:table-cell">正義 / 정의 (justice)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">經</span></td><td>Pass through, Manage</td><td>경 (Gyeong)</td><td class="hidden sm:table-cell">經驗 / 경험 (experience)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">濟</span></td><td>Help, Save, Relieve</td><td>제 (Je)</td><td class="hidden sm:table-cell">經濟 / 경제 (economy)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">實</span></td><td>Real, True</td><td>실 (Sil)</td><td class="hidden sm:table-cell">現實 / 현실 (reality)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">際</span></td><td>Border, International</td><td>제 (Je)</td><td class="hidden sm:table-cell">國際 / 국제 (international)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">觀</span></td><td>View, Observe</td><td>관 (Gwan)</td><td class="hidden sm:table-cell">觀察 / 관찰 (observation)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">政</span></td><td>Politics, Government</td><td>정 (Jeong)</td><td class="hidden sm:table-cell">政治 / 정치 (politics)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">法</span></td><td>Law, Method</td><td>법 (Beop)</td><td class="hidden sm:table-cell">合法 / 합법 (legal)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">戰</span></td><td>War, Battle</td><td>전 (Jeon)</td><td class="hidden sm:table-cell">戰爭 / 전쟁 (war)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">爭</span></td><td>Dispute, Fight</td><td>쟁 (Jaeng)</td><td class="hidden sm:table-cell">競爭 / 경쟁 (competition)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">德</span></td><td>Virtue, Morality</td><td>덕 (Deok)</td><td class="hidden sm:table-cell">道德 / 도덕 (morality)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">領</span></td><td>Lead, Govern</td><td>령 (Ryeong)</td><td class="hidden sm:table-cell">總統 / 대통령 (president)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">礎</span></td><td>Foundation, Base</td><td>초 (Cho)</td><td class="hidden sm:table-cell">基礎 / 기초 (foundation, base)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">哲</span></td><td>Wisdom, Philosophy</td><td>철 (Cheol)</td><td class="hidden sm:table-cell">哲學 / 철학 (philosophy)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">循</span></td><td>Follow, Obey</td><td>순 (Sun)</td><td class="hidden sm:table-cell">循環 / 순환 (circulation)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">環</span></td><td>Circle, Ring</td><td>환 (Hwan)</td><td class="hidden sm:table-cell">環境 / 환경 (environment)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">契</span></td><td>Agreement, Bond</td><td>계 (Gye)</td><td class="hidden sm:table-cell">契約 / 계약 (contract)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">滅</span></td><td>Extinguish, Perish</td><td>멸 (Myeol)</td><td class="hidden sm:table-cell">滅亡 / 멸망 (ruin, downfall)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">誘</span></td><td>Tempt, Induce</td><td>유 (Yu)</td><td class="hidden sm:table-cell">誘惑 / 유혹 (temptation)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">辱</span></td><td>Insult, Shame</td><td>욕 (Yok)</td><td class="hidden sm:table-cell">侮辱 / 모욕 (insult)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">擔</span></td><td>Carry, Take responsibility</td><td>담 (Dam)</td><td class="hidden sm:table-cell">負擔 / 부담 (burden)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">協</span></td><td>Cooperate, Harmonize</td><td>협 (Hyeop)</td><td class="hidden sm:table-cell">協力 / 협력 (cooperation)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">憲</span></td><td>Constitution, Law</td><td>헌 (Heon)</td><td class="hidden sm:table-cell">憲法 / 헌법 (constitution)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">赦</span></td><td>Pardon, Forgive</td><td>사 (Sa)</td><td class="hidden sm:table-cell">特赦 / 특사 (special pardon)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">罰</span></td><td>Punish, Penalty</td><td>벌 (Beol)</td><td class="hidden sm:table-cell">刑罰 / 형벌 (punishment)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">攝</span></td><td>Control, Absorb</td><td>섭 (Seop)</td><td class="hidden sm:table-cell">攝理 / 섭리 (providence)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">倫</span></td><td>Ethics, Relationships</td><td>륜/윤 (Ryun/Yun)</td><td class="hidden sm:table-cell">倫理 / 윤리 (ethics)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">殖</span></td><td>Grow, Reproduce</td><td>식 (Sik)</td><td class="hidden sm:table-cell">植民地 / 식민지 (colony)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">恒</span></td><td>Constant, Permanent</td><td>항 (Hang)</td><td class="hidden sm:table-cell">恆常 / 항상 (always)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">涯</span></td><td>Shore, Limit</td><td>애 (Ae)</td><td class="hidden sm:table-cell">生涯 / 생애 (one's lifetime)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">懲</span></td><td>Chastise, Reprimand</td><td>징 (Jing)</td><td class="hidden sm:table-cell">懲罰 / 징벌 (punishment)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">瞭</span></td><td>Clear, Obvious</td><td>료/요 (Ryo/Yo)</td><td class="hidden sm:table-cell">一目瞭然 / 일목요연 (clearly evident)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">侮</span></td><td>Insult, Contempt</td><td>모 (Mo)</td><td class="hidden sm:table-cell">侮蔑 / 모멸 (contempt)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">騰</span></td><td>Soar, Rise</td><td>등 (Deung)</td><td class="hidden sm:table-cell">沸騰 / 비등 (boiling)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">濫</span></td><td>Overflow, Excessive</td><td>람/남 (Ram/Nam)</td><td class="hidden sm:table-cell">氾濫 / 범람 (flood, excess)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">憧</span></td><td>Long for, Yearn</td><td>동 (Dong)</td><td class="hidden sm:table-cell">憧憬 / 동경 (yearning)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">誤</span></td><td>Mistake, Error</td><td>오 (O)</td><td class="hidden sm:table-cell">誤解 / 오해 (misunderstanding)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">犧</span></td><td>Sacrifice</td><td>희 (Hui)</td><td class="hidden sm:table-cell">犧牲 / 희생 (sacrifice)</td></tr>
+                    <tr data-level="advanced" class="hover:bg-indigo-50 transition duration-150"><td><span class="hanja-char">矯</span></td><td>Straighten, Correct</td><td>교 (Gyo)</td><td class="hidden sm:table-cell">矯正 / 교정 (correction)</td></tr>
+
+                </tbody>
+            </table>
+        </div>
+
+        <div class="text-center text-gray-500 text-sm mt-8 p-4 bg-gray-100 rounded-xl">
+            Total Hanja entries: 120. <br class="sm:hidden">
+            **Tip:** Save this file as `index.html` and use a free service like **GitHub Pages** to get your domain-like URL for free!
+        </div>
+
+    </div>
+
+</body>
+</html>
